@@ -5,7 +5,7 @@ namespace XcVm\Module\Plex;
 use XcVm\Core\Config\SettingsManager;
 use XcVm\Core\Database\QueryHelper;
 use XcVm\Core\Cluster\NodeRpc;
-use XcVm\Core\Http\ApiClient;
+use XcVm\Core\Process\ProcessRunner;
 use XcVm\Core\Util\AdminHelpers;
 use XcVm\Domain\Server\ServerRepository;
 use XcVm\Module\Watchfolder\WatchService;
@@ -94,8 +94,16 @@ class PlexService {
 		return array('status' => STATUS_FAILURE, 'data' => $rData);
 	}
 
+	/**
+	 * Sync a library now. Plex syncs on the folder's own server (PlexCron),
+	 * so only this server's folder can be forced here: the `/api` plex_force
+	 * another server was once asked through went with PR #392.
+	 */
 	public static function forcePlex($rServerID, $rPlexID) {
-		ApiClient::systemRequest($rServerID, array('action' => 'plex_force', 'id' => $rPlexID));
+		if (intval($rServerID) !== intval(SERVER_ID)) {
+			return false;
+		}
+		return ProcessRunner::start(array(PHP_BIN, MAIN_HOME . 'console.php', 'cron:plex', (string) intval($rPlexID)));
 	}
 
 	/**
