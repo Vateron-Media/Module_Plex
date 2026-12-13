@@ -36,4 +36,24 @@ final class PlexServiceTest extends TestCase {
             array('type' => 4, 'genre_id' => 1, 'category_id' => 8, 'bouquets' => '[10]'),
         ), array_map(fn($r) => array_map(fn($v) => is_numeric($v) ? (int) $v : $v, $r), $this->db->get_rows()));
     }
+
+    public function testDirectProxyLibrarySavesWithoutDisabledTargetContainerField(): void {
+        $rSchema = (string) file_get_contents(dirname(__DIR__, 3) . '/Module_Watchfolder/database.sql');
+        $rStart = strpos($rSchema, 'CREATE TABLE IF NOT EXISTS `watch_folders`');
+        $this->db->exec(substr($rSchema, $rStart, strpos($rSchema, ';', $rStart) - $rStart + 1));
+        $GLOBALS['db'] = $this->db; // QueryHelper reads the request's table metadata through the global connection.
+        try {
+            $rResult = PlexService::processPlexSync(array(
+                'library_id' => '1', 'server_id' => '1', 'plex_ip' => '127.0.0.1',
+                'plex_port' => '32400', 'libraries' => '[]', 'username' => 'viewer',
+                'password' => 'secret', 'direct_proxy' => '1',
+                'override_category' => '0', 'fallback_category' => '0',
+            ));
+            $this->assertSame(STATUS_SUCCESS, $rResult['status']);
+            $this->db->query('SELECT `target_container`, `direct_proxy` FROM `watch_folders` WHERE `directory` = ?;', '1');
+            $this->assertSame(array('target_container' => null, 'direct_proxy' => 1), $this->db->get_row());
+        } finally {
+            unset($GLOBALS['db']);
+        }
+    }
 }

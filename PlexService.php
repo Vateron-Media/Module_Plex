@@ -83,7 +83,8 @@ class PlexService {
 		$rArray['fb_category_id'] = intval($rData['fallback_category']);
 		$rArray['bouquets'] = self::idList($rData['override_bouquets'] ?? array());
 		$rArray['fb_bouquets'] = self::idList($rData['fallback_bouquets'] ?? array());
-		$rArray['target_container'] = ($rData['target_container'] == 'auto' ? null : $rData['target_container']);
+		$rContainer = $rData['target_container'] ?? ($rArray['target_container'] ?? 'auto');
+		$rArray['target_container'] = ($rContainer === 'auto' ? null : $rContainer);
 		$rPrepare = QueryHelper::prepareArray($rArray);
 		$rQuery = 'REPLACE INTO `watch_folders`(' . $rPrepare['columns'] . ') VALUES(' . $rPrepare['placeholder'] . ');';
 

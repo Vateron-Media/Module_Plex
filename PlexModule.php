@@ -62,7 +62,7 @@ class PlexModule extends BaseModule {
     }
 
     public function getVersion(): string {
-        return '1.1.4';
+        return '1.1.5';
     }
 
     /**
@@ -177,7 +177,7 @@ class PlexModule extends BaseModule {
         // Own page: Plex libraries list.
         $registry->add('plex', 'Add Library', 'plex_add', 'folder_watch_add', null, 10);
         $registry->add('plex', 'Settings', 'settings_plex', 'folder_watch_settings', null, 20);
-        $registry->add('plex', 'Watch Folder Logs', 'watch_output', 'folder_watch_output', null, 30);
+        $registry->add('plex', 'VOD Import Logs', 'vod_import_logs', 'import_movies', null, 30);
         $registry->add('plex', 'Kill Running', null, 'folder_watch_settings', 'onClick="killPlexSync();"', 40);
         $registry->add('plex', 'Enable All', null, 'folder_watch_settings', 'onClick="enableAll();"', 50);
         $registry->add('plex', 'Disable All', null, 'folder_watch_settings', 'onClick="disableAll();"', 60);
@@ -190,7 +190,7 @@ class PlexModule extends BaseModule {
         $registry->add('settings_plex', 'General Settings', 'settings', 'settings', null, 20);
         $registry->add('settings_plex', 'Backup Settings', 'backups', 'database', null, 30);
         $registry->add('settings_plex', 'Watch Settings', 'settings_watch', 'folder_watch_settings', null, 40);
-        $registry->add('settings_plex', 'Watch Folder Logs', 'watch_output', 'folder_watch_output', null, 50);
+        $registry->add('settings_plex', 'VOD Import Logs', 'vod_import_logs', 'import_movies', null, 50);
 
         // Cross-link into the watch settings page and the core settings pages.
         $registry->add('settings_watch', 'Plex Settings', 'settings_plex', 'folder_watch_settings', null, 50);

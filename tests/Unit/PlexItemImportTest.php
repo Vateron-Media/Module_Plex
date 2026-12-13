@@ -1,9 +1,9 @@
 <?php
 
 use PHPUnit\Framework\TestCase;
-use XcVm\Domain\Vod\VodItemImporter;
+use XcVm\Domain\Vod\Import\VodImportLog;
+use XcVm\Domain\Vod\Import\VodItemImporter;
 use XcVm\Module\Plex\PlexItem;
-use XcVm\Module\Watchfolder\WatchService;
 use XcVm\Tests\Support\InstallSchema;
 
 /**
@@ -27,10 +27,11 @@ final class PlexItemImportTest extends TestCase {
         foreach (array('streams', 'streams_servers', 'streams_episodes', 'streams_series') as $rTable) {
             $this->db->exec(InstallSchema::table($rTable));
         }
-        $this->db->exec('CREATE TABLE `watch_logs` (`id` int AUTO_INCREMENT PRIMARY KEY, `type` int DEFAULT 0, `server_id` int DEFAULT 0, `filename` varchar(4096), `title` varchar(1024), `status` int DEFAULT 0, `stream_id` int DEFAULT 0);');
+        $this->db->exec((string) file_get_contents(MAIN_HOME . 'migrations/database/up/109_add_vod_import_logs.sql'));
+        $this->db->exec((string) file_get_contents(MAIN_HOME . 'migrations/database/up/110_add_vod_import_log_payload.sql'));
         PlexItem::setDb($this->db);
         VodItemImporter::setDb($this->db);
-        WatchService::setDb($this->db);
+        VodImportLog::setDb($this->db);
         $GLOBALS['db'] = $this->db; // QueryHelper::verifyPostTable() reads the global handle
 
         array_map('unlink', glob(WATCH_TMP_PATH . '*'));
@@ -133,7 +134,7 @@ final class PlexItemImportTest extends TestCase {
         $this->assertSame('Hungary', $rProps['country']);
 
         $this->assertSame(array(1, 2), array_map('intval', array_column($this->rows('SELECT `server_id` FROM `streams_servers` WHERE `stream_id` = ? ORDER BY `server_id`;', $rStream['id']), 'server_id')));
-        $this->assertSame(array(array('status' => 1, 'stream_id' => $rStream['id'])), $this->rows('SELECT `status`, `stream_id` FROM `watch_logs`;'));
+        $this->assertSame(array(array('status' => 1, 'stream_id' => $rStream['id'])), $this->rows('SELECT `status`, `stream_id` FROM `vod_import_logs`;'));
         $this->assertSame(array(array('type' => 'movie', 'bouquet_id' => 4, 'id' => (int) $rStream['id'])), $this->tmpFiles('pbouquet'));
         $this->assertSame(array(array('type' => 'movie', 'title' => 'Comedy')), $this->tmpFiles('pcat'));
     }
@@ -145,7 +146,7 @@ final class PlexItemImportTest extends TestCase {
         $this->import($this->thread('movie', '101'), array(self::source($rFile)));
 
         $this->assertSame(array(), $this->rows('SELECT `id` FROM `streams`;'));
-        $this->assertSame(array(), $this->rows('SELECT `id` FROM `watch_logs`;'));
+        $this->assertSame(array(), $this->rows('SELECT `id` FROM `vod_import_logs`;'));
     }
 
     public function testMovieWithoutCategoryIsLoggedAndNotImported(): void {
@@ -155,7 +156,7 @@ final class PlexItemImportTest extends TestCase {
         $this->import($this->thread('movie', '101'));
 
         $this->assertSame(array(), $this->rows('SELECT `id` FROM `streams`;'));
-        $this->assertSame(array(array('status' => 3, 'filename' => $rFile)), $this->rows('SELECT `status`, `filename` FROM `watch_logs`;'));
+        $this->assertSame(array(array('status' => 3, 'filename' => $rFile)), $this->rows('SELECT `status`, `filename` FROM `vod_import_logs`;'));
     }
 
     public function testMovieFallsBackToFallbackCategory(): void {
@@ -180,7 +181,7 @@ final class PlexItemImportTest extends TestCase {
         $this->import($this->thread('movie', '101'));
 
         $this->assertSame(array(), $this->rows('SELECT `id` FROM `streams`;'));
-        $this->assertSame(array(array('status' => 5, 'filename' => '/nonexistent/oak.mkv')), $this->rows('SELECT `status`, `filename` FROM `watch_logs`;'));
+        $this->assertSame(array(array('status' => 5, 'filename' => '/nonexistent/oak.mkv')), $this->rows('SELECT `status`, `filename` FROM `vod_import_logs`;'));
     }
 
     public function testDirectProxyMovieStreamsFromPlex(): void {
@@ -205,7 +206,7 @@ final class PlexItemImportTest extends TestCase {
         $rStreams = $this->rows('SELECT `id`, `stream_source` FROM `streams`;');
         $this->assertSame(array(array('id' => 50, 'stream_source' => self::source($rFile))), $rStreams);
         $this->assertSame(0, $this->rows('SELECT `stream_status` FROM `streams_servers` WHERE `stream_id` = 50;')[0]['stream_status']);
-        $this->assertSame(array(array('status' => 6)), $this->rows('SELECT `status` FROM `watch_logs`;'));
+        $this->assertSame(array(array('status' => 6)), $this->rows('SELECT `status` FROM `vod_import_logs`;'));
     }
 
     public function testKnownMovieWithSameFileIsLeftAlone(): void {
@@ -216,7 +217,7 @@ final class PlexItemImportTest extends TestCase {
         $this->import($this->thread('movie', '101'));
 
         $this->assertSame(array(), $this->rows('SELECT `id` FROM `streams`;'));
-        $this->assertSame(array(), $this->rows('SELECT `id` FROM `watch_logs`;'));
+        $this->assertSame(array(), $this->rows('SELECT `id` FROM `vod_import_logs`;'));
     }
 
     public function testMovieWithoutOverrideBouquetsUsesItsGenreBouquets(): void {
@@ -260,7 +261,7 @@ final class PlexItemImportTest extends TestCase {
         $this->import($this->thread('movie', '101'));
         $this->import($this->thread('movie', '101'));
 
-        $this->assertCount(1, $this->rows('SELECT `id` FROM `watch_logs`;'));
+        $this->assertCount(1, $this->rows('SELECT `id` FROM `vod_import_logs`;'));
     }
 
     public function testMultiPartMovieTakesTheLargestAccessiblePart(): void {
@@ -297,7 +298,7 @@ final class PlexItemImportTest extends TestCase {
         $this->import($this->thread('show', '200'));
 
         $this->assertSame(self::source($rEp1), $this->rows('SELECT `stream_source` FROM `streams` WHERE `id` = 60;')[0]['stream_source']);
-        $this->assertContains(6, array_column($this->rows('SELECT `status` FROM `watch_logs`;'), 'status'));
+        $this->assertContains(6, array_column($this->rows('SELECT `status` FROM `vod_import_logs`;'), 'status'));
         $this->assertSame(self::source($rEp2), $this->rows('SELECT `stream_source` FROM `streams` WHERE `id` <> 60;')[0]['stream_source']);
     }
 
@@ -334,7 +335,7 @@ final class PlexItemImportTest extends TestCase {
         $this->assertSame(array($rSeries[0]['id'], $rSeries[0]['id']), array_column($rEpisodes, 'series_no'));
         $this->assertSame(array('1_1', '1_2'), array_map(fn($r) => $r['season_num'] . '_' . $r['episode_num'], $this->rows('SELECT `season_num`, `episode_num` FROM `streams_episodes` ORDER BY `episode_num`;')));
         $this->assertCount(4, $this->rows('SELECT `stream_id` FROM `streams_servers`;'));
-        $this->assertSame(array(1, 1), array_column($this->rows('SELECT `status` FROM `watch_logs`;'), 'status'));
+        $this->assertSame(array(1, 1), array_column($this->rows('SELECT `status` FROM `vod_import_logs`;'), 'status'));
     }
 
     public function testExistingShowUpdatesSeasonsAndAddsOnlyNewEpisodes(): void {

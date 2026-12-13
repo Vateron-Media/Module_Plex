@@ -50,11 +50,7 @@ class PlexCronJob implements CommandInterface {
         }
 
         if (!$rForce) {
-            if (file_exists(CACHE_TMP_PATH . 'plex_pid')) {
-                $rPrevPID = intval(file_get_contents(CACHE_TMP_PATH . 'plex_pid'));
-            } else {
-                $rPrevPID = null;
-            }
+            $rPrevPID = intval(@file_get_contents(CACHE_TMP_PATH . 'plex_pid'));
             if ($rPrevPID && ProcessManager::isRunning($rPrevPID, 'php')) {
                 echo 'Plex Sync is already running. Please wait until it finishes.' . "\n";
                 return 0;

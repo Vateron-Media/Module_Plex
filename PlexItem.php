@@ -6,8 +6,8 @@ use XcVm\Core\Database\QueryHelper;
 use XcVm\Core\Events\Vod\VodImportResultEvent;
 use XcVm\Core\Util\ImageUtils;
 use XcVm\Domain\Stream\StreamProcess;
-use XcVm\Domain\Vod\VodItemImporter;
-use XcVm\Module\Watchfolder\WatchService;
+use XcVm\Domain\Vod\Import\VodImportLog;
+use XcVm\Domain\Vod\Import\VodItemImporter;
 
 /**
  * PlexItem — imports one Plex item (a movie, or a show with its episodes):
@@ -26,7 +26,7 @@ class PlexItem {
     /** streams.type per Plex library type. */
     private const STREAM_TYPES = array('movie' => 2, 'show' => 5);
 
-    /** watch_logs.type per Plex library type. */
+    /** Core VOD import log type per Plex library type. */
     private const LOG_TYPES = array('movie' => 1, 'show' => 2);
 
     /** watch_categories.type per Plex library type. */
@@ -385,7 +385,7 @@ class PlexItem {
     }
 
     /**
-     * New stream: insert, queue encoding, log to watch_logs.
+     * New stream: insert, queue encoding, log to the core VOD import log.
      *
      * @return int|false
      */
@@ -701,6 +701,6 @@ class PlexItem {
     }
 
     private static function log(array $rThread, $rFile, $rStatus, $rStreamID = 0) {
-        WatchService::logImportResult(self::LOG_TYPES[$rThread['type']], SERVER_ID, $rFile, $rStatus, $rStreamID);
+        VodImportLog::record(new VodImportResultEvent(self::LOG_TYPES[$rThread['type']], SERVER_ID, $rFile, $rStatus, $rStreamID));
     }
 }
