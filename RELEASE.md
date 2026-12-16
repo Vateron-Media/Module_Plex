@@ -44,9 +44,8 @@ Also check:
 
 - [ ] `requires_core` in `module.json` still matches the minimum core version the
       module actually needs (bump it if this release uses newer core APIs).
-- [ ] `dependencies` still lists `watch` — and if this release relies on newer
-      `watch` APIs (e.g. `WatchService`), make sure that `watch` version is
-      released first.
+- [ ] `dependencies` still lists `watchfolder`. Release the required Watchfolder
+      version before Plex.
 - [ ] `hash_id` is **untouched** — it is the module's permanent identity
       (identity-pinned on update; the panel rejects an archive whose `hash_id`
       differs from the installed one). Never regenerate it.
@@ -75,7 +74,7 @@ Verify the archive contains **no** `.git/`, `.github/`, `graphify-out/`, `Makefi
 
 **Live test in a panel** (recommended for sync or settings changes): copy the
 tree into a dev panel as `src/Modules/plex_20cd9/` (`{name}_{hash5}`, hash5 =
-first 5 chars of `hash_id`), with the `watch` module installed, run
+first 5 chars of `hash_id`), with the `watchfolder` module installed, run
 `php console.php status`, open the Plex pages, save the settings, and run a sync
 against a test Plex server.
 

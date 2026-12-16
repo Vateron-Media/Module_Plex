@@ -5,6 +5,13 @@ Plex integration module
 XC_VM module distributed as a standalone repository. The panel installs it from
 this repo's GitHub releases (see `update` in `module.json`).
 
+## Upgrading to 1.1.5
+
+Pause Plex sync and Watchfolder scans during the upgrade. Update XC_VM to
+2.8.0 or later and run its database migrations. Update Watchfolder to 1.4.0
+or later, then update Plex and resume both jobs. Check **VOD Import Logs**
+for the results of the next sync.
+
 ## Release
 
 Each release tag equals the `module.json` `version` (plain semver, no `v`).
